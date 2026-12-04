@@ -1,0 +1,36 @@
+{
+  "name": "plataforma-eventos-universitarios-backend",
+  "version": "1.0.0",
+  "description": "Proyecto final de TECNOLOGIAS EMERGENTES, plataforma de eventos universatorios manejado por backend",
+  "main": "src/index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "dev": "nodemon src/index.js",
+    "start": "node src/index.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Steven-A007/plataforma-eventos-universitarios-backend.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/Steven-A007/plataforma-eventos-universitarios-backend/issues"
+  },
+  "homepage": "https://github.com/Steven-A007/plataforma-eventos-universitarios-backend#readme",
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "jsonwebtoken": "^9.0.3"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.14"
+  }
+}
