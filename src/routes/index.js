@@ -16,7 +16,7 @@ router.get('/health', async (req, res) => {
 
 // Aquí se registran las rutas de cada módulo. Cada tarea agrega su línea:
 // router.use('/auth', require('./auth'));
-// router.use('/eventos', require('./eventos'));
+router.use('/eventos', require('./eventos'));
 // router.use('/inscripciones', require('./inscripciones'));
 
 module.exports = router;
