@@ -19,5 +19,7 @@ router.use('/auth', require('./auth'));
 router.use('/eventos', require('./eventos'));
 // Inscripciones del estudiante: /eventos/:id/inscribirse, /eventos/:id/inscripcion y /mis-inscripciones.
 router.use(require('./inscripciones'));
+// Inscritos de un evento y asistencia: /eventos/:id/inscritos y /inscripciones/:id/asistencia.
+router.use(require('./inscritos'));
 
 module.exports = router;
