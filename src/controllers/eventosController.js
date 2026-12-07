@@ -2,7 +2,6 @@ const eventoModel = require('../models/eventoModel');
 const { validarEvento, parsearId } = require('../utils/validarEvento');
 
 const ERROR_NO_ENCONTRADO = 'Evento no encontrado';
-const ERROR_NO_DUENO = 'Solo el organizador que creó el evento puede modificarlo';
 const ERROR_CUPO_MENOR = 'El cupo no puede ser menor a la cantidad de inscritos';
 const ERROR_INTERNO = 'Error interno del servidor';
 
@@ -55,22 +54,13 @@ async function crear(req, res) {
 }
 
 // PUT /api/eventos/:id  (organizador dueño)
-// Orden de revisión: 404 (no existe) -> 403 (no es el dueño) -> 400 (datos) -> 400 (cupo).
+// Antes de llegar aquí, los middlewares permitirRoles y permitirDueno ya comprobaron
+// el rol (403), que el evento existe (404) y que el usuario es su dueño (403).
+// Aquí solo quedan: 400 (datos) -> 400 (cupo).
 async function actualizar(req, res) {
   try {
-    const id = parsearId(req.params.id);
-    if (id === null) {
-      return res.status(404).json({ error: ERROR_NO_ENCONTRADO });
-    }
-
-    const existente = await eventoModel.obtenerEventoPorId(id);
-    if (!existente) {
-      return res.status(404).json({ error: ERROR_NO_ENCONTRADO });
-    }
-
-    if (existente.id_organizador !== req.usuario.id) {
-      return res.status(403).json({ error: ERROR_NO_DUENO });
-    }
+    const existente = req.evento;
+    const id = existente.id;
 
     // Si la fecha no cambia, se permite editar un evento que ya pasó (ej. corregir el lugar).
     const mismaFecha = req.body && req.body.fecha === existente.fecha;
@@ -94,24 +84,10 @@ async function actualizar(req, res) {
   }
 }
 
-// DELETE /api/eventos/:id  (organizador dueño)
+// DELETE /api/eventos/:id  (organizador dueño; lo comprueba permitirDueno antes de llegar aquí)
 async function eliminar(req, res) {
   try {
-    const id = parsearId(req.params.id);
-    if (id === null) {
-      return res.status(404).json({ error: ERROR_NO_ENCONTRADO });
-    }
-
-    const existente = await eventoModel.obtenerEventoPorId(id);
-    if (!existente) {
-      return res.status(404).json({ error: ERROR_NO_ENCONTRADO });
-    }
-
-    if (existente.id_organizador !== req.usuario.id) {
-      return res.status(403).json({ error: ERROR_NO_DUENO });
-    }
-
-    await eventoModel.eliminarEvento(id);
+    await eventoModel.eliminarEvento(req.evento.id);
     return res.json({ mensaje: 'Evento eliminado' });
   } catch (err) {
     console.error('Eventos: error al eliminar:', err.message);
