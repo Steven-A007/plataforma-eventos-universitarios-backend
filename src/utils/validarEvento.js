@@ -33,7 +33,7 @@ function esTextoNoVacio(valor) {
 // Con { permitirFechaPasada: true } no se rechaza la fecha en el pasado
 // (se usa al editar un evento cuando la fecha no cambió).
 function validarEvento(cuerpo, { permitirFechaPasada = false } = {}) {
-  const { titulo, descripcion, fecha, lugar, cupo } = cuerpo || {};
+  const { titulo, descripcion, fecha, lugar, cupo, hora, categoria, imagen_url } = cuerpo || {};
 
   if (
     !esTextoNoVacio(titulo) ||
@@ -71,6 +71,13 @@ function validarEvento(cuerpo, { permitirFechaPasada = false } = {}) {
     return { error: 'El cupo debe ser un número entero mayor a 0' };
   }
 
+  const categorias = ['General', 'Académico', 'Tecnología', 'Deportivo', 'Cultural', 'Emprendimiento'];
+  if (categoria !== undefined && !categorias.includes(categoria)) return { error: 'Categoría no válida' };
+  if (hora != null && hora !== '' && (typeof hora !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(hora))) return { error: 'Hora inválida (HH:MM)' };
+  if (imagen_url != null && imagen_url !== '') {
+    try { if (typeof imagen_url !== 'string' || imagen_url.length > 1000 || new URL(imagen_url).protocol !== 'https:') throw Error(); }
+    catch { return { error: 'La imagen debe ser una URL HTTPS válida (máximo 1000 caracteres)' }; }
+  }
   return {
     datos: {
       titulo: titulo.trim(),
@@ -78,6 +85,9 @@ function validarEvento(cuerpo, { permitirFechaPasada = false } = {}) {
       fecha,
       lugar: lugar.trim(),
       cupo,
+      ...(hora !== undefined ? { hora: hora || null } : {}),
+      ...(categoria !== undefined ? { categoria } : {}),
+      ...(imagen_url !== undefined ? { imagen_url: imagen_url || null } : {}),
     },
   };
 }
