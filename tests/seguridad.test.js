@@ -473,10 +473,11 @@ describe('4. Datos inválidos (400)', () => {
   });
 
   test('registro con datos inválidos: 400 y no se crea el usuario', async () => {
-    const valido = { nombre: 'Ana', correo: 'nueva@correo.com', contrasena: '123456' };
+    const valido = { nombre: 'Ana', correo: 'nueva@correo.com', contrasena: '123456', carrera: 'Sistemas' };
     const invalidos = [
       ['sin cuerpo', undefined],
       ['sin nombre', { ...valido, nombre: undefined }],
+      ['sin carrera', { ...valido, carrera: undefined }],
       ['sin correo', { ...valido, correo: undefined }],
       ['sin contraseña', { ...valido, contrasena: undefined }],
       ['correo mal escrito', { ...valido, correo: 'no-es-un-correo' }],
@@ -539,7 +540,7 @@ describe('5. Otras comprobaciones', () => {
   });
 
   test('el registro y el login nunca devuelven la contraseña ni su hash', async () => {
-    const registro = await pedir('POST', '/auth/register', { body: { nombre: 'Nueva', correo: 'nueva@correo.com', contrasena: '123456' } });
+    const registro = await pedir('POST', '/auth/register', { body: { nombre: 'Nueva', correo: 'nueva@correo.com', contrasena: '123456', carrera: 'Sistemas' } });
     assert.equal(registro.status, 201);
     assert.equal('contrasena' in registro.body.usuario, false);
     assert.equal(registro.texto.includes('$2'), false, 'no debe aparecer ningún hash bcrypt');
