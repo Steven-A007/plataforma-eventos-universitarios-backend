@@ -123,7 +123,7 @@ Petición:
 ```
 
 - `nombre`, `correo` y `contrasena` son obligatorios. `contrasena` mínimo 6 caracteres. `correo` con formato válido.
-- `rol` es opcional: `estudiante` (por defecto) u `organizador`.
+- `rol` es opcional: únicamente `estudiante` en el registro público. Las cuentas de organizador se habilitan administrativamente. Solicitar `organizador` devuelve 400.
 - `carrera` es opcional.
 
 Respuesta 201 (el usuario queda con la sesión iniciada):

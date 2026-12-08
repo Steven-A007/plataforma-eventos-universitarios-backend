@@ -25,7 +25,7 @@ Los dos roles pueden ver la lista y el detalle de los eventos. El backend compru
 
 ## Tecnologías
 
-Node.js 18+, Express 5, PostgreSQL, `pg`, `jsonwebtoken`, `bcryptjs`, `dotenv`, `cors`, `nodemon` y `node:test`.
+Node.js 24 LTS recomendado, Express 5, PostgreSQL, `pg`, `jsonwebtoken`, `bcryptjs`, `dotenv`, `cors`, `nodemon` y `node:test`.
 
 ## Instalación y ejecución
 
@@ -239,3 +239,8 @@ Las pruebas usan `node:test` y simulan la base. Cubren permisos, inscripciones, 
 - El registro permite elegir rol de organizador sin aprobación.
 - El token vence a las 2 horas y no hay refresh token.
 - CORS está abierto para desarrollo y no hay límite de intentos de login.
+
+## Política de registro corregida
+El registro público solo crea estudiantes. Para habilitar un organizador real, un administrador de la base de datos puede ejecutar `UPDATE usuarios SET rol = 'organizador' WHERE correo = 'correo-autorizado@ejemplo.com';` después de registrar la cuenta. El usuario debe cerrar sesión e ingresar nuevamente; si se revocan roles existentes, los tokens previos pueden seguir siendo válidos hasta 2 horas, por lo que se debe rotar el secreto JWT si se necesita revocación inmediata.
+
+Configura `CORS_ORIGINS` con los orígenes reales del frontend si se publica. El backend comprueba la conexión antes de escuchar. Consulta `GUIA_ENTREGA.md` para una prueba completa.

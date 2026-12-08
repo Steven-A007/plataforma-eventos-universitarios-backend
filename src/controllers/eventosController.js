@@ -87,7 +87,8 @@ async function actualizar(req, res) {
 // DELETE /api/eventos/:id  (organizador dueño; lo comprueba permitirDueno antes de llegar aquí)
 async function eliminar(req, res) {
   try {
-    await eventoModel.eliminarEvento(req.evento.id);
+    const eliminado = await eventoModel.eliminarEvento(req.evento.id);
+    if (!eliminado) return res.status(404).json({ error: ERROR_NO_ENCONTRADO });
     return res.json({ mensaje: 'Evento eliminado' });
   } catch (err) {
     console.error('Eventos: error al eliminar:', err.message);

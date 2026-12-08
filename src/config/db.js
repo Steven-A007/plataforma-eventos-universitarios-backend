@@ -8,7 +8,11 @@ const esLocal = /@(localhost|127\.0\.0\.1)(:|\/|$)/.test(cadenaConexion || '');
 
 const pool = new Pool({
   connectionString: cadenaConexion,
-  ssl: esLocal ? false : { rejectUnauthorized: false },
+  // Para nube se verifica el certificado por defecto. Solo desactivar en desarrollo controlado.
+  ssl: esLocal || process.env.DB_SSL === 'disable' ? false : {
+    rejectUnauthorized: process.env.DB_SSL !== 'insecure',
+  },
+  connectionTimeoutMillis: 5000,
 });
 
 // Evita que el servidor se caiga si una conexión inactiva falla.

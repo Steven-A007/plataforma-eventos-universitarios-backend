@@ -43,6 +43,10 @@ function validarRegistro(cuerpo) {
     return { error: 'El rol debe ser estudiante u organizador' };
   }
 
+  if (rolFinal === 'organizador') {
+    return { error: 'Las cuentas de organizador requieren autorización administrativa' };
+  }
+
   // La carrera es opcional: vacía o ausente se guarda como NULL.
   let carreraFinal = null;
   if (carrera !== undefined && carrera !== null && carrera !== '') {
