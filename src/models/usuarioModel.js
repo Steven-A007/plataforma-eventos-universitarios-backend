@@ -41,4 +41,16 @@ async function buscarPorCorreo(correo) {
   return rows[0] || null;
 }
 
-module.exports = { crearUsuario, buscarPorCorreo };
+async function buscarPorId(id) {
+  const { rows } = await pool.query(`SELECT ${COLUMNAS_PUBLICAS}, contrasena FROM usuarios WHERE id=$1`, [id]);
+  return rows[0] || null;
+}
+async function actualizarPerfil(id, nombre, carrera) {
+  const { rows } = await pool.query(`UPDATE usuarios SET nombre=$2, carrera=$3 WHERE id=$1 RETURNING ${COLUMNAS_PUBLICAS}`, [id,nombre,carrera]);
+  return rows[0] || null;
+}
+async function cambiarContrasena(id, anteriorHash, nuevoHash) {
+  const r = await pool.query('UPDATE usuarios SET contrasena=$3 WHERE id=$1 AND contrasena=$2', [id,anteriorHash,nuevoHash]);
+  return r.rowCount === 1;
+}
+module.exports = { crearUsuario, buscarPorCorreo, buscarPorId, actualizarPerfil, cambiarContrasena };

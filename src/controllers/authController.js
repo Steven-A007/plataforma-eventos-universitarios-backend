@@ -95,4 +95,31 @@ async function iniciarSesion(req, res) {
   }
 }
 
-module.exports = { registrar, iniciarSesion };
+async function perfil(req,res) {
+  try {
+    const usuario = await usuarioModel.buscarPorId(req.usuario.id);
+    if (!usuario) return res.status(404).json({error:'Usuario no encontrado'});
+    return res.json({usuario:aUsuarioPublico(usuario)});
+  } catch (err) { console.error(err.message); return res.status(500).json({error:ERROR_INTERNO}); }
+}
+async function editarPerfil(req,res) {
+  try {
+    const { nombre, carrera } = req.body || {};
+    if (typeof nombre !== 'string' || !nombre.trim() || nombre.trim().length > 100 || typeof carrera !== 'string' || carrera.trim().length > 100 || (req.usuario.rol === 'estudiante' && !carrera.trim())) return res.status(400).json({error:'Nombre y carrera inválidos'});
+    const usuario = await usuarioModel.actualizarPerfil(req.usuario.id,nombre.trim(),carrera.trim() || null);
+    if (!usuario) return res.status(404).json({error:'Usuario no encontrado'});
+    return res.json({usuario:aUsuarioPublico(usuario)});
+  } catch (err) { console.error(err.message); return res.status(500).json({error:ERROR_INTERNO}); }
+}
+async function cambiarClave(req,res) {
+  try {
+    const { actual, nueva } = req.body || {};
+    if (typeof actual !== 'string' || !actual || Buffer.byteLength(actual)>72 || typeof nueva !== 'string' || nueva.length < 6 || Buffer.byteLength(nueva)>72) return res.status(400).json({error:'Contraseña inválida (6 a 72 bytes para la nueva)'});
+    const usuario = await usuarioModel.buscarPorId(req.usuario.id);
+    if (!usuario || !await bcrypt.compare(actual,usuario.contrasena)) return res.status(403).json({error:'Contraseña actual incorrecta'});
+    const ok = await usuarioModel.cambiarContrasena(usuario.id,usuario.contrasena,await bcrypt.hash(nueva,RONDAS_BCRYPT));
+    if (!ok) return res.status(409).json({error:'La contraseña cambió; vuelve a intentarlo'});
+    return res.json({mensaje:'Contraseña actualizada'});
+  } catch (err) { console.error(err.message); return res.status(500).json({error:ERROR_INTERNO}); }
+}
+module.exports = { registrar, iniciarSesion, perfil, editarPerfil, cambiarClave };

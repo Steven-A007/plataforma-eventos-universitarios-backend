@@ -47,17 +47,9 @@ function validarRegistro(cuerpo) {
     return { error: 'Las cuentas de organizador requieren autorización administrativa' };
   }
 
-  // La carrera es opcional: vacía o ausente se guarda como NULL.
-  let carreraFinal = null;
-  if (carrera !== undefined && carrera !== null && carrera !== '') {
-    if (typeof carrera !== 'string') {
-      return { error: 'La carrera debe ser un texto' };
-    }
-    carreraFinal = carrera.trim() || null;
-    if (carreraFinal && carreraFinal.length > MAX_CARRERA) {
-      return { error: `La carrera no puede superar los ${MAX_CARRERA} caracteres` };
-    }
-  }
+  if (!esTextoNoVacio(carrera)) return { error: 'La carrera es obligatoria' };
+  const carreraFinal = carrera.trim();
+  if (carreraFinal.length > MAX_CARRERA) return { error: `La carrera no puede superar los ${MAX_CARRERA} caracteres` };
 
   return {
     datos: {
