@@ -57,7 +57,7 @@ Cuando una ruta tiene varios problemas posibles, el orden de revisión es: 401 (
 | `nombre` | texto | |
 | `correo` | texto | Único |
 | `rol` | texto | `estudiante` u `organizador` |
-| `carrera` | texto o `null` | Opcional |
+| `carrera` | texto | Obligatorio para nuevos estudiantes |
 
 La contraseña nunca se devuelve.
 
@@ -124,7 +124,7 @@ Petición:
 
 - `nombre`, `correo` y `contrasena` son obligatorios. `contrasena` mínimo 6 caracteres. `correo` con formato válido.
 - `rol` es opcional: únicamente `estudiante` en el registro público. Las cuentas de organizador se habilitan administrativamente. Solicitar `organizador` devuelve 400.
-- `carrera` es opcional.
+- `carrera` es obligatoria al registrar estudiantes. Los usuarios anteriores pueden conservar NULL hasta editar su perfil.
 
 Respuesta 201 (el usuario queda con la sesión iniciada):
 ```json
@@ -382,4 +382,11 @@ Los nombres de columna pueden variar, pero estos datos tienen que existir:
 | `eventos` | `id`, `titulo`, `descripcion`, `fecha`, `lugar`, `cupo`, `id_organizador` (referencia a `usuarios`) |
 | `inscripciones` | `id`, `id_usuario`, `id_evento`, `asistio` (por defecto falso), con `UNIQUE (id_usuario, id_evento)` |
 
-Las inscripciones se eliminan con `ON DELETE CASCADE` al borrar el evento o el usuario. Cancelar una inscripción es borrar su fila, y `cupos_disponibles` es `cupo` menos la cantidad de filas de `inscripciones` de ese evento.
+Las inscripciones se eliminan con `ON DELETE CASCADE` al borrar el evento o el usuario. Cancelar marca `cancelada=true`; una reinscripción reactiva la misma fila. Los cupos cuentan únicamente inscripciones activas.
+## Actualización 002
+- Eventos: `hora` opcional HH:MM, `categoria` (General, Académico, Tecnología, Deportivo, Cultural, Emprendimiento), `imagen_url` HTTPS opcional.
+- GET /mis-inscripciones incluye `cancelada` (booleano); GET /eventos/:id/inscritos solo incluye activos.
+- GET /auth/perfil devuelve {usuario}; PUT /auth/perfil acepta nombre y carrera; PATCH /auth/contrasena acepta actual y nueva. Todas requieren JWT propio. El JWT previo sigue vigente hasta su vencimiento.
+- Ejecutar database/migrations/002_mejoras.sql antes de iniciar el código actualizado.
+- Inscribirse a un evento de fecha anterior a hoy devuelve 409. El estado finalizado se calcula por fecha, no por hora.
+- Cancelar eventos de fecha anterior a hoy devuelve 409. Una reinscripción reactiva la fila, no registra un historial de cada cambio.
