@@ -12,7 +12,7 @@ async function listarInscritosPorEvento(idEvento) {
             i.asistio
      FROM inscripciones i
      JOIN usuarios u ON u.id = i.id_usuario
-     WHERE i.id_evento = $1
+     WHERE i.id_evento = $1 AND NOT i.cancelada
      ORDER BY i.id ASC`,
     [idEvento]
   );
@@ -29,7 +29,7 @@ async function obtenerInscripcionConDueno(idInscripcion) {
             e.id_organizador
      FROM inscripciones i
      JOIN eventos e ON e.id = i.id_evento
-     WHERE i.id = $1`,
+     WHERE i.id = $1 AND NOT i.cancelada`,
     [idInscripcion]
   );
   return rows[0] || null;
@@ -42,7 +42,7 @@ async function actualizarAsistencia(idInscripcion, asistio) {
   const { rows } = await pool.query(
     `UPDATE inscripciones
      SET asistio = $1
-     WHERE id = $2
+     WHERE id = $2 AND NOT cancelada
      RETURNING id, id_evento, asistio`,
     [asistio, idInscripcion]
   );

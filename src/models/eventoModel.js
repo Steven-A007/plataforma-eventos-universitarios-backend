@@ -9,6 +9,8 @@ const COLUMNAS_EVENTO = `
   e.descripcion,
   to_char(e.fecha, 'YYYY-MM-DD') AS fecha,
   e.lugar,
+  substring(e.hora::text, 1, 5) AS hora,
+  e.categoria, e.imagen_url,
   e.cupo,
   GREATEST(e.cupo - COUNT(i.id), 0)::int AS cupos_disponibles,
   e.id_organizador
@@ -17,7 +19,7 @@ const COLUMNAS_EVENTO = `
 const CONSULTA_EVENTOS = `
   SELECT ${COLUMNAS_EVENTO}
   FROM eventos e
-  LEFT JOIN inscripciones i ON i.id_evento = e.id
+  LEFT JOIN inscripciones i ON i.id_evento = e.id AND NOT i.cancelada
 `;
 
 // Lista todos los eventos, del más cercano al más lejano.
@@ -43,19 +45,20 @@ async function obtenerEventoPorId(id) {
 
 // Crea un evento. El dueño (idOrganizador) sale del token, no del cuerpo.
 // Un evento nuevo no tiene inscritos: cupos_disponibles = cupo.
-async function crearEvento({ titulo, descripcion, fecha, lugar, cupo }, idOrganizador) {
+async function crearEvento({ titulo, descripcion, fecha, lugar, cupo, hora = null, categoria = "General", imagen_url = null }, idOrganizador) {
   const { rows } = await pool.query(
-    `INSERT INTO eventos (titulo, descripcion, fecha, lugar, cupo, id_organizador)
-     VALUES ($1, $2, $3, $4, $5, $6)
+    `INSERT INTO eventos (titulo, descripcion, fecha, lugar, cupo, id_organizador, hora, categoria, imagen_url)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
      RETURNING id,
                titulo,
                descripcion,
                to_char(fecha, 'YYYY-MM-DD') AS fecha,
                lugar,
+               substring(hora::text, 1, 5) AS hora, categoria, imagen_url,
                cupo,
                cupo AS cupos_disponibles,
                id_organizador`,
-    [titulo, descripcion, fecha, lugar, cupo, idOrganizador]
+    [titulo, descripcion, fecha, lugar, cupo, idOrganizador, hora, categoria, imagen_url]
   );
   return rows[0];
 }
@@ -67,7 +70,7 @@ async function crearEvento({ titulo, descripcion, fecha, lugar, cupo }, idOrgani
 //   null                       -> el evento ya no existe
 //   { cupoInsuficiente: true } -> el nuevo cupo es menor a los inscritos
 //   { evento }                 -> evento actualizado
-async function actualizarEvento(id, { titulo, descripcion, fecha, lugar, cupo }) {
+async function actualizarEvento(id, { titulo, descripcion, fecha, lugar, cupo, hora, categoria, imagen_url }) {
   const cliente = await pool.connect();
   try {
     await cliente.query('BEGIN');
@@ -82,7 +85,7 @@ async function actualizarEvento(id, { titulo, descripcion, fecha, lugar, cupo })
     }
 
     const conteo = await cliente.query(
-      'SELECT COUNT(*)::int AS total FROM inscripciones WHERE id_evento = $1',
+      'SELECT COUNT(*)::int AS total FROM inscripciones WHERE id_evento = $1 AND NOT cancelada',
       [id]
     );
     const inscritos = conteo.rows[0].total;
@@ -94,16 +97,20 @@ async function actualizarEvento(id, { titulo, descripcion, fecha, lugar, cupo })
 
     const { rows } = await cliente.query(
       `UPDATE eventos
-       SET titulo = $1, descripcion = $2, fecha = $3, lugar = $4, cupo = $5
+       SET titulo = $1, descripcion = $2, fecha = $3, lugar = $4, cupo = $5,
+           hora = CASE WHEN $7 THEN $8::time ELSE hora END,
+           categoria = COALESCE($9, categoria),
+           imagen_url = CASE WHEN $10 THEN $11::varchar ELSE imagen_url END
        WHERE id = $6
        RETURNING id,
                  titulo,
                  descripcion,
                  to_char(fecha, 'YYYY-MM-DD') AS fecha,
                  lugar,
+               substring(hora::text, 1, 5) AS hora, categoria, imagen_url,
                  cupo,
                  id_organizador`,
-      [titulo, descripcion, fecha, lugar, cupo, id]
+      [titulo, descripcion, fecha, lugar, cupo, id, hora !== undefined, hora ?? null, categoria ?? null, imagen_url !== undefined, imagen_url ?? null]
     );
 
     await cliente.query('COMMIT');

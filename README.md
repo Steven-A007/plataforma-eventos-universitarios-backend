@@ -198,7 +198,7 @@ Todas las respuestas usan `{ "error": "Mensaje" }`.
 
 ## Modelo de datos
 
-- **usuarios:** `id`, `nombre`, `correo` único, `contrasena` (hash), `rol` (`estudiante` u `organizador`), `carrera` opcional.
+- **usuarios:** `id`, `nombre`, `correo` único, `contrasena` (hash), `rol` (`estudiante` u `organizador`), `carrera` obligatoria al registrar estudiantes; los antiguos pueden editar su perfil.
 - **eventos:** `id`, `titulo`, `descripcion`, `fecha`, `lugar`, `cupo` (> 0), `id_organizador`.
 - **inscripciones:** `id`, `id_usuario`, `id_evento`, `asistio`; `UNIQUE (id_usuario, id_evento)` y borrado en cascada.
 
@@ -235,7 +235,7 @@ Las pruebas usan `node:test` y simulan la base. Cubren permisos, inscripciones, 
 ## Limitaciones conocidas
 
 - La fecha no incluye hora.
-- Cancelar elimina la fila; no se guarda historial de cancelaciones.
+- Cancelar conserva la fila con cancelada=true; reinscribirse reactiva la misma fila. Eliminar el evento sí elimina las inscripciones por cascada.
 - El registro permite elegir rol de organizador sin aprobación.
 - El token vence a las 2 horas y no hay refresh token.
 - CORS está abierto para desarrollo y no hay límite de intentos de login.

@@ -21,12 +21,15 @@ async function main() {
   const estudiante = (await pedir('POST', '/auth/login', null, { correo: process.env.TEST_EST_EMAIL || 'ana@correo.com', contrasena: process.env.TEST_EST_PASSWORD || '123456' })).token;
   await pedir('POST', '/auth/login', null, { correo: 'sin-cuenta@example.invalid', contrasena: '123456' }, 401);
   await pedir('POST', '/auth/register', null, { nombre: 'Prueba', correo: 'no-crear@example.invalid', contrasena: '123456', rol: 'organizador' }, 400);
+  await pedir('POST', '/auth/register', null, { nombre: 'Prueba', correo: 'sin-carrera@example.invalid', contrasena: '123456' }, 400);
   const fecha = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
-  const datos = { titulo: `Prueba temporal ${Date.now()}`, descripcion: 'Prueba automatizada de integración', fecha, lugar: 'Aula de pruebas', cupo: 1 };
+  const datos = { titulo: `Prueba temporal ${Date.now()}`, descripcion: 'Prueba automatizada de integración', fecha, lugar: 'Aula de pruebas', cupo: 1, hora: '14:30', categoria: 'Tecnología' };
   await pedir('POST', '/eventos', estudiante, datos, 403);
   const nuevo = await pedir('POST', '/eventos', organizador, datos, 201);
   id = nuevo.evento.id;
   assert.equal(nuevo.evento.cupos_disponibles, 1);
+  assert.equal(nuevo.evento.hora, "14:30");
+  assert.equal(nuevo.evento.categoria, "Tecnología");
   const lista = await pedir('GET', '/eventos', estudiante);
   assert.ok(lista.eventos.some(e => e.id === id));
   await pedir('PUT', `/eventos/${id}`, estudiante, datos, 403);
@@ -51,6 +54,10 @@ async function main() {
   await pedir('PATCH', `/inscripciones/${inscripcion}/asistencia`, organizador, { asistio: false });
   const cancelada = await pedir('DELETE', `/eventos/${id}/inscripcion`, estudiante);
   assert.equal(cancelada.cupos_disponibles, 1);
+  const historial = await pedir('GET','/mis-inscripciones', estudiante);
+  assert.ok(historial.inscripciones.some(i=>i.id_evento===id && i.cancelada===true));
+  const reactivar = await pedir('POST', `/eventos/${id}/inscribirse`, estudiante, undefined, 201);
+  assert.equal(reactivar.cupos_disponibles,0);
   await pedir('DELETE', `/eventos/${id}`, estudiante, undefined, 403);
   await pedir('DELETE', `/eventos/${id}`, organizador);
   await pedir('GET', `/eventos/${id}`, estudiante, undefined, 404);

@@ -25,6 +25,7 @@ async function inscribirse(req, res) {
     if (resultado.eventoNoExiste) {
       return res.status(404).json({ error: ERROR_EVENTO_NO_ENCONTRADO });
     }
+    if (resultado.eventoFinalizado) return res.status(409).json({ error: 'El evento ya finalizó' });
     if (resultado.yaInscrito) {
       return res.status(409).json({ error: ERROR_YA_INSCRITO });
     }
@@ -55,6 +56,7 @@ async function cancelar(req, res) {
     if (resultado.eventoNoExiste) {
       return res.status(404).json({ error: ERROR_EVENTO_NO_ENCONTRADO });
     }
+    if (resultado.eventoFinalizado) return res.status(409).json({ error: 'El evento ya finalizó' });
     if (resultado.noInscrito) {
       return res.status(404).json({ error: ERROR_NO_INSCRITO });
     }

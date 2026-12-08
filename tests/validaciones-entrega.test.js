@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { validarRegistro } = require('../src/utils/validarAuth');
 const { validarEvento, parsearId } = require('../src/utils/validarEvento');
-const registro = { nombre: 'Estudiante', correo: ' Prueba@Correo.com ', contrasena: 'abcdef' };
+const registro = { nombre: 'Estudiante', correo: ' Prueba@Correo.com ', contrasena: 'abcdef', carrera: 'Sistemas' };
 const evento = { titulo: 'Feria', descripcion: 'Descripción', fecha: '2099-12-20', lugar: 'Aula', cupo: 5 };
 test('registro público normaliza correo y asigna estudiante', () => {
   const { datos } = validarRegistro(registro);
@@ -27,3 +27,6 @@ test('identificadores válidos sin SQL injection', () => {
   assert.equal(parsearId('1'), 1);
   for (const id of ['0', '-1', '1 OR 1=1', '1.2', '2147483648']) assert.equal(parsearId(id), null);
 });
+
+test('carrera obligatoria y normalizada',()=>{ for(const carrera of [undefined,null,' ','x'.repeat(101),12]) assert.ok(validarRegistro({...registro,carrera}).error); assert.equal(validarRegistro({...registro,carrera:' Sistemas '}).datos.carrera,'Sistemas'); });
+test('metadatos del evento opcionales y validados',()=>{ assert.equal(validarEvento({...evento,hora:'14:30',categoria:'Tecnología'}).datos.hora,'14:30'); for(const extra of [{hora:'25:00'},{categoria:'inventada'},{imagen_url:'javascript:alert(1)'}]) assert.ok(validarEvento({...evento,...extra}).error); });

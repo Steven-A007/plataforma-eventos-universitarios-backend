@@ -31,6 +31,9 @@ CREATE TABLE eventos (
   descripcion     TEXT         NOT NULL,
   fecha           DATE         NOT NULL,
   lugar           VARCHAR(150) NOT NULL,
+  hora TIME,
+  categoria VARCHAR(30) NOT NULL DEFAULT 'General',
+  imagen_url VARCHAR(1000),
   cupo            INTEGER      NOT NULL CHECK (cupo > 0),
   id_organizador  INTEGER      NOT NULL
                   REFERENCES usuarios (id) ON DELETE CASCADE
@@ -38,13 +41,14 @@ CREATE TABLE eventos (
 
 -- ---------------------------------------------------------------------
 -- inscripciones
--- Cancelar una inscripción = borrar su fila.
--- cupos_disponibles = eventos.cupo - COUNT(inscripciones del evento)
+-- Cancelar una inscripción = marcar cancelada; se conserva su último estado.
+-- cupos_disponibles = eventos.cupo - COUNT(inscripciones activas del evento)
 -- ---------------------------------------------------------------------
 CREATE TABLE inscripciones (
   id          SERIAL   PRIMARY KEY,
   id_usuario  INTEGER  NOT NULL REFERENCES usuarios (id) ON DELETE CASCADE,
   id_evento   INTEGER  NOT NULL REFERENCES eventos  (id) ON DELETE CASCADE,
+  cancelada   BOOLEAN NOT NULL DEFAULT FALSE,
   asistio     BOOLEAN  NOT NULL DEFAULT FALSE,
   CONSTRAINT uq_inscripcion_usuario_evento UNIQUE (id_usuario, id_evento)
 );

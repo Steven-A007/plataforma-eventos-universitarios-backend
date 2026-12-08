@@ -85,23 +85,21 @@ function instalarBaseFalsa({ cupo = 1, eventoExiste = true, sinBloqueo = false }
           return { rowCount: 1, rows: [{ cupo }] };
         }
         if (texto.startsWith('SELECT 1 FROM inscripciones')) {
-          const hay = inscripciones.some((i) => i.id_usuario === params[0] && i.id_evento === params[1]);
+          const hay = inscripciones.some((i) => i.id_usuario === params[0] && i.id_evento === params[1] && !i.cancelada);
           return { rowCount: hay ? 1 : 0, rows: hay ? [{}] : [] };
         }
         if (texto.includes('COUNT(*)')) {
-          return { rowCount: 1, rows: [{ total: inscripciones.filter((i) => i.id_evento === params[0]).length }] };
+          return { rowCount: 1, rows: [{ total: inscripciones.filter((i) => i.id_evento === params[0] && !i.cancelada).length }] };
         }
         if (texto.startsWith('INSERT INTO inscripciones')) {
-          const fila = { id: siguienteId++, id_usuario: params[0], id_evento: params[1], asistio: false };
-          inscripciones.push(fila);
+          let fila = inscripciones.find(i=>i.id_usuario===params[0] && i.id_evento===params[1]);
+          if (fila) { fila.cancelada=false; fila.asistio=false; } else { fila={ id:siguienteId++,id_usuario:params[0],id_evento:params[1],asistio:false,cancelada:false }; inscripciones.push(fila); }
           return { rowCount: 1, rows: [{ id: fila.id, id_evento: fila.id_evento, asistio: false }] };
         }
-        if (texto.startsWith('DELETE FROM inscripciones')) {
-          const antes = inscripciones.length;
-          const quedan = inscripciones.filter((i) => !(i.id_usuario === params[0] && i.id_evento === params[1]));
-          inscripciones.length = 0;
-          inscripciones.push(...quedan);
-          return { rowCount: antes - quedan.length, rows: [] };
+        if (texto.startsWith('UPDATE inscripciones SET cancelada')) {
+          const fila=inscripciones.find(i=>i.id_usuario===params[0] && i.id_evento===params[1] && !i.cancelada);
+          if(fila){fila.cancelada=true;fila.asistio=false;}
+          return {rowCount:fila?1:0,rows:[]};
         }
         throw new Error(`Consulta no prevista en la base falsa: ${texto}`);
       },
@@ -334,6 +332,16 @@ describe('Regla de cupos (modelo)', () => {
     assert.equal(r.cuposDisponibles, 0);
   });
 
+  test('cancelar conserva la fila y permite reactivar sin duplicar', async () => {
+    const base=instalarBaseFalsa({cupo:1});
+    const primero=await inscripcionModel.inscribir(1,10);
+    await inscripcionModel.cancelar(1,10);
+    assert.equal(base.inscripciones[0].cancelada,true);
+    const segundo=await inscripcionModel.inscribir(1,10);
+    assert.equal(primero.inscripcion.id,segundo.inscripcion.id);
+    assert.equal(base.inscripciones.length,1);
+    assert.equal(base.inscripciones[0].cancelada,false);
+  });
   test('cancelar sin estar inscrito, o la inscripción de otro, no borra nada', async () => {
     const base = instalarBaseFalsa({ cupo: 2 });
     await inscripcionModel.inscribir(1, 10);
