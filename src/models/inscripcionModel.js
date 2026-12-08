@@ -20,15 +20,16 @@ async function inscribir(idEvento, idUsuario) {
   try {
     await cliente.query('BEGIN');
 
-    const evento = await cliente.query('SELECT cupo FROM eventos WHERE id = $1 FOR UPDATE', [idEvento]);
+    const evento = await cliente.query('SELECT cupo, fecha < CURRENT_DATE AS finalizado FROM eventos WHERE id = $1 FOR UPDATE', [idEvento]);
     if (evento.rowCount === 0) {
       await cliente.query('ROLLBACK');
       return { eventoNoExiste: true };
     }
-    const { cupo } = evento.rows[0];
+    const { cupo, finalizado } = evento.rows[0];
+    if (finalizado) { await cliente.query('ROLLBACK'); return { eventoFinalizado: true }; }
 
     const existente = await cliente.query(
-      'SELECT 1 FROM inscripciones WHERE id_usuario = $1 AND id_evento = $2',
+      'SELECT 1 FROM inscripciones WHERE id_usuario = $1 AND id_evento = $2 AND NOT cancelada',
       [idUsuario, idEvento]
     );
     if (existente.rowCount > 0) {
@@ -37,7 +38,7 @@ async function inscribir(idEvento, idUsuario) {
     }
 
     const conteo = await cliente.query(
-      'SELECT COUNT(*)::int AS total FROM inscripciones WHERE id_evento = $1',
+      'SELECT COUNT(*)::int AS total FROM inscripciones WHERE id_evento = $1 AND NOT cancelada',
       [idEvento]
     );
     const inscritos = conteo.rows[0].total;
@@ -47,7 +48,7 @@ async function inscribir(idEvento, idUsuario) {
     }
 
     const { rows } = await cliente.query(
-      'INSERT INTO inscripciones (id_usuario, id_evento) VALUES ($1, $2) RETURNING id, id_evento, asistio',
+      'INSERT INTO inscripciones (id_usuario, id_evento) VALUES ($1, $2) ON CONFLICT (id_usuario, id_evento) DO UPDATE SET cancelada = FALSE, asistio = FALSE RETURNING id, id_evento, asistio',
       [idUsuario, idEvento]
     );
 
@@ -65,7 +66,7 @@ async function inscribir(idEvento, idUsuario) {
   }
 }
 
-// Cancela la inscripción del usuario en el evento (borra la fila y libera el cupo). Devuelve:
+// Cancela la inscripción del usuario en el evento (marca cancelada y libera el cupo). Devuelve:
 //   { eventoNoExiste: true } -> el evento no existe
 //   { noInscrito: true }     -> el usuario no estaba inscrito
 //   { cuposDisponibles }     -> cupos que quedan después de cancelar
@@ -75,15 +76,16 @@ async function cancelar(idEvento, idUsuario) {
   try {
     await cliente.query('BEGIN');
 
-    const evento = await cliente.query('SELECT cupo FROM eventos WHERE id = $1 FOR UPDATE', [idEvento]);
+    const evento = await cliente.query('SELECT cupo, fecha < CURRENT_DATE AS finalizado FROM eventos WHERE id = $1 FOR UPDATE', [idEvento]);
     if (evento.rowCount === 0) {
       await cliente.query('ROLLBACK');
       return { eventoNoExiste: true };
     }
-    const { cupo } = evento.rows[0];
+    const { cupo, finalizado } = evento.rows[0];
+    if (finalizado) { await cliente.query('ROLLBACK'); return { eventoFinalizado: true }; }
 
     const borrada = await cliente.query(
-      'DELETE FROM inscripciones WHERE id_usuario = $1 AND id_evento = $2',
+      'UPDATE inscripciones SET cancelada = TRUE, asistio = FALSE WHERE id_usuario = $1 AND id_evento = $2 AND NOT cancelada',
       [idUsuario, idEvento]
     );
     if (borrada.rowCount === 0) {
@@ -92,7 +94,7 @@ async function cancelar(idEvento, idUsuario) {
     }
 
     const conteo = await cliente.query(
-      'SELECT COUNT(*)::int AS total FROM inscripciones WHERE id_evento = $1',
+      'SELECT COUNT(*)::int AS total FROM inscripciones WHERE id_evento = $1 AND NOT cancelada',
       [idEvento]
     );
 
@@ -112,6 +114,7 @@ async function listarPorUsuario(idUsuario) {
     `SELECT i.id,
             i.id_evento,
             i.asistio,
+            i.cancelada,
             e.titulo AS evento_titulo,
             to_char(e.fecha, 'YYYY-MM-DD') AS evento_fecha,
             e.lugar AS evento_lugar
@@ -126,6 +129,7 @@ async function listarPorUsuario(idUsuario) {
     id: fila.id,
     id_evento: fila.id_evento,
     asistio: fila.asistio,
+    cancelada: fila.cancelada,
     evento: {
       id: fila.id_evento,
       titulo: fila.evento_titulo,
