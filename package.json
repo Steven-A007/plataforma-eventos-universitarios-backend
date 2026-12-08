@@ -9,7 +9,8 @@
   "scripts": {
     "test": "node --test",
     "dev": "nodemon src/index.js",
-    "start": "node src/index.js"
+    "start": "node src/index.js",
+    "test:integracion": "node scripts/prueba-integracion.js"
   },
   "repository": {
     "type": "git",
